@@ -26,6 +26,14 @@
 % # Regular sets and gateway template sets are merged, but sorted either by name or urgency.
 % # Versions are not shown here. Instead they are on the ProblemSet page for the gateway quiz.
 %
+% if ($ce->{courseName} eq 'Request_New_Course') {
+	<div class="alert alert-info">
+		<%= maketext('Please fill out the course request form:') =%>
+		<%= link_to maketext('Request a course') => url_for('instructor_request_course'),
+			class => 'alert-link' =%>
+	</div>
+% }
+%
 % if (@{ stash('sets') }) {
 	<div class="d-flex justify-content-end gap-2 mb-3">
 		<%= hidden_field courseID => $ce->{courseName} =%>

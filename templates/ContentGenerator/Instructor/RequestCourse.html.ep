@@ -1,0 +1,121 @@
+% use WeBWorK::Utils qw(getAssetURL);
+%
+% content_for js => begin
+	<%= javascript getAssetURL($ce, 'js/RequestCourse/request-course.js'), defer => undef =%>
+% end
+%
+
+<div class="row g-4">
+	
+	<div class="col-12 col-lg-4">
+		% my $editingRequest = stash('editingRequest');
+		% my $formValues = $editingRequest ? $editingRequest->{request} : {};
+		% my $department = $formValues->{department} // '';
+		% my $courseNumber = $formValues->{course_number} // '';
+		% my $sectionNumber = $formValues->{section_number} // '';
+		% my $copyFromCourse = $formValues->{copy_from_course} // '';
+		<h2><%= maketext($editingRequest ? 'Edit WeBWorK Course Request' : 'New WeBWorK Course Request') =%></h2>
+		<%= form_for current_route, method => 'POST', id => 'course-request-form', begin =%>
+			<%= $c->hidden_authen_fields =%>
+			% if ($editingRequest) {
+				<%= hidden_field request_index => $editingRequest->{index} =%>
+			% }
+			<div class="mb-3">
+				<%= label_for department => maketext('Department:'), class => 'form-label' =%>
+				<%= select_field department => [
+					[ maketext('Select department') => '', $department eq '' ? (selected => undef) : () ],
+					map { [ maketext($_) => $_, $_ eq $department ? (selected => undef) : () ] } qw(Chem Math Phys)
+				], class => 'form-select', required => undef =%>
+			</div>
+			<div class="mb-3">
+				<%= label_for course_number => maketext('Course Number:'), class => 'form-label' =%>
+				<%= text_field course_number => $courseNumber, class => 'form-control', required => undef =%>
+			</div>
+			<div class="mb-3">
+				<%= label_for section_number => maketext('Section Number(s), separate by commas:'), class => 'form-label' =%>
+				<%= text_field section_number => $sectionNumber, class => 'form-control', required => undef =%>
+			</div>
+			<div class="mb-3">
+				<%= label_for copy_from_course => maketext('Existing course to copy (optional):'), class => 'form-label' =%>
+				<%= select_field copy_from_course => [
+					[
+						maketext('Select') => '',
+						$copyFromCourse eq '' ? (selected => undef) : (),
+						disabled => undef
+					],
+					[
+						maketext('Do not copy an existing course') => 'none',
+						$copyFromCourse eq 'none' ? (selected => undef) : ()
+					],
+					map {
+						[ $_ => $_, $_ eq $copyFromCourse ? (selected => undef) : () ]
+					} @{ stash('sourceCourseIDs') }
+				], class => 'form-select', required => undef =%>
+			</div>
+			<%= submit_button maketext($editingRequest ? 'Update request' : 'Submit request'),
+				id => 'submit-request', class => 'btn btn-primary',
+				name => ($editingRequest ? 'update_request' : 'submit_request'), disabled => undef =%>
+			% if ($editingRequest) {
+				<a href="<%= url_for('instructor_request_course') =%>" class="btn btn-secondary">
+					<%= maketext('Cancel edit') =%>
+				</a>
+			% }
+		<% end =%>
+	</div>
+	<div class="col-12 col-lg-8">
+		<h2><%= maketext('Course Requests') =%></h2>
+		<div class="table-responsive">
+			<table class="table table-striped">
+				<thead>
+					<tr>
+						<th scope="col"><%= maketext('Submitted') =%></th>
+						<th scope="col"><%= maketext('User') =%></th>
+						<th scope="col"><%= maketext('Department') =%></th>
+						<th scope="col"><%= maketext('Course Number') =%></th>
+						<th scope="col"><%= maketext('Section Number') =%></th>
+						<th scope="col"><%= maketext('Copy From') =%></th>
+						<th scope="col"><%= maketext('Actions') =%></th>
+					</tr>
+				</thead>
+				<tbody>
+					% if (@{ stash('courseRequests') }) {
+						% for my $requestEntry (@{ stash('courseRequests') }) {
+							% my $request = $requestEntry->{request};
+							<tr>
+								<td><%= $c->formatCourseRequestDateTime($request->{submitted_at}) =%></td>
+								<td><%= $request->{user_id} // '' =%></td>
+								<td><%= $request->{department} // '' =%></td>
+								<td><%= $request->{course_number} // '' =%></td>
+								<td><%= $request->{section_number} // '' =%></td>
+								<td><%= ($request->{copy_from_course} // '') eq 'none'
+									? maketext('Do not copy an existing course')
+									: $request->{copy_from_course} // '' =%></td>
+								<td class="text-nowrap">
+									<%= form_for current_route, method => 'POST', class => 'd-inline', begin =%>
+										<%= $c->hidden_authen_fields =%>
+										<button type="submit" name="edit_request" value="<%= $requestEntry->{index} =%>"
+											class="btn btn-sm btn-secondary">
+											<%= maketext('Edit') =%>
+										</button>
+									<% end =%>
+									<%= form_for current_route, method => 'POST', class => 'd-inline',
+										data => { confirm => maketext('Delete this course request?') }, begin =%>
+										<%= $c->hidden_authen_fields =%>
+										<button type="submit" name="delete_request" value="<%= $requestEntry->{index} =%>"
+											class="btn btn-sm btn-danger">
+											<%= maketext('Delete') =%>
+										</button>
+									<% end =%>
+								</td>
+							</tr>
+						% }
+					% } else {
+						<tr>
+							<td colspan="7" class="text-muted"><%= maketext('No course requests yet.') =%></td>
+						</tr>
+					% }
+				</tbody>
+			</table>
+		</div>
+	</div>
+</div>

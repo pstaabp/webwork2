@@ -58,6 +58,7 @@ PLEASE FOR THE LOVE OF GOD UPDATE THIS IF YOU CHANGE THE ROUTES BELOW!!!
  answer_log                          /$courseID/show_answers
 
  instructor_tools                    /$courseID/instructor
+ instructor_request_course           /Request_New_Course/instructor/request_course
 
  instructor_user_list                /$courseID/instructor/users
  instructor_user_detail              /$courseID/instructor/users/$userID
@@ -298,6 +299,7 @@ my %routeParameters = (
 			reset_password
 			options
 			instructor_tools
+			instructor_request_course
 			problem_list
 		) ],
 		module => 'ProblemSets',
@@ -412,6 +414,12 @@ my %routeParameters = (
 		) ],
 		module => 'Instructor::Index',
 		path   => '/instructor'
+	},
+	instructor_request_course => {
+		title        => x('Course Request Form'),
+		module       => 'Instructor::RequestCourse',
+		path         => { '/instructor/request_course' => [ courseID => qr/^Request_New_Course$/ ] },
+		unrestricted => 1
 	},
 	instructor_user_list => {
 		title    => x('Accounts Manager'),
